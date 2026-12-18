@@ -60,10 +60,11 @@ class CareerApplicationController extends Controller
             ],
         ]);
 
-        // Store CV
+        // Store CV on the private disk; admins download it through a
+        // permission-checked route, never a public URL.
         $cvPath = $request
             ->file('cv')
-            ->store('applications', 'public');
+            ->store(CareerApplication::CV_DIRECTORY, CareerApplication::CV_DISK);
 
         // Create application
         CareerApplication::create([

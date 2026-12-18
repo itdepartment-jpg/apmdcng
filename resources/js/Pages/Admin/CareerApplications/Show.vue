@@ -323,7 +323,7 @@ const formatDate = (date: string) => {
 
                     <a
                         v-if="application.cv_path"
-                        :href="`/storage/${application.cv_path}`"
+                        :href="route('admin.career-applications.cv', application.id)"
                         target="_blank"
                         class="inline-flex items-center rounded-xl bg-[#303791] px-6 py-3 font-medium text-white transition hover:bg-[#EA222F]"
                     >

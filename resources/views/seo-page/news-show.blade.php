@@ -237,7 +237,7 @@
                     @endif
 
                     <div class="article-content">
-                        {!! $article->content !!}
+                        {!! \App\Support\Html\RichText::sanitize($article->content) !!}
                     </div>
 
                     {{-- Tags --}}

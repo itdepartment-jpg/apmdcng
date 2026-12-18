@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CareerApplication extends Model
 {
     /**
+     * CVs hold personal data, so they live on the private disk.
+     */
+    public const CV_DISK = 'local';
+
+    public const CV_DIRECTORY = 'applications';
+
+    /**
      * The attributes that are mass assignable.
      */
     protected $fillable = [

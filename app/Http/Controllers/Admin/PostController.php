@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Post;
+use App\Support\Html\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -96,6 +97,8 @@ class PostController extends Controller
                 ->file('featured_image')
                 ->store('blog', 'public');
         }
+
+        $validated['content'] = RichText::sanitize($validated['content']);
 
         Post::create($validated);
 
@@ -191,6 +194,8 @@ class PostController extends Controller
         } else {
             unset($validated['featured_image']);
         }
+
+        $validated['content'] = RichText::sanitize($validated['content']);
 
         $post->update($validated);
 

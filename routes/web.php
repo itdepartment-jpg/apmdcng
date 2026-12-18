@@ -416,6 +416,9 @@ Route::put(
                 Route::get('/{careerApplication}', 'show')
                     ->name('show');
 
+                Route::get('/{careerApplication}/cv', 'downloadCv')
+                    ->name('cv');
+
                 Route::patch('/{careerApplication}/status', 'updateStatus')
                     ->name('status');
 
