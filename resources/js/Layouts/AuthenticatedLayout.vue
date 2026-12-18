@@ -163,6 +163,7 @@
             ========================================= -->
 
             <ShipmentSidebar
+                v-if="canManageShipments"
                 :open-menu="openMenu"
                 :open-sub-menu="openSubMenu"
                 @toggle-menu="toggleMenu"
@@ -174,6 +175,7 @@
             ========================================= -->
 
            <BlogSidebar
+                v-if="canManagePosts"
                 :open-menu="openMenu"
                 :open-sub-menu="openSubMenu"
                 :current-route="currentRoute"
@@ -186,6 +188,7 @@
             ========================================= -->
 
             <LeadershipSidebar
+                v-if="canEditLeadership"
                 :open-menu="openMenu"
                 :current-route="currentRoute"
                 @toggle-menu="toggleMenu"
@@ -197,6 +200,7 @@
 
 
              <CareerSidebar
+                v-if="canManageCareers"
                 :open-menu="openMenu"
                 :open-sub-menu="openSubMenu"
                 :current-route="currentRoute"
@@ -209,6 +213,7 @@
             ========================================= -->
 
                 <UserSidebar
+                    v-if="canViewUsers || canManageRoles"
                     :open-menu="openMenu"
                     :current-route="currentRoute"
                     @toggle-menu="toggleMenu"
@@ -219,6 +224,7 @@
                 ========================================= -->
 
                 <ProjectSidebar
+                    v-if="canManageProjects || canManageProjectCategories"
                     :open-menu="openMenu"
                     :current-route="currentRoute"
                     @toggle-menu="toggleMenu"
@@ -229,6 +235,7 @@
                 ========================================= -->
 
                <CommunicationSidebar
+                    v-if="canManageNotes"
                     :open-menu="openMenu"
                     :current-route="currentRoute"
                     @toggle-menu="toggleMenu"
@@ -727,6 +734,9 @@ const canManageClientProjects = canAccess(
     "manageClientProjects"
 );
 const canManageNotes = canAccess("manageNotes");
+const canManageShipments = canAccess("manageShipments");
+const canManageCareers = canAccess("manageCareers");
+const canManagePosts = canAccess("managePosts");
 
 
 // ==========================================================

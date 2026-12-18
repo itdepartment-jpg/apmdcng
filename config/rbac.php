@@ -15,6 +15,9 @@ return [
         'manage project categories',
         'manage client projects',
         'manage notes',
+        'manage shipments',
+        'manage careers',
+        'manage posts',
     ],
 
     'roles' => [
@@ -35,6 +38,9 @@ return [
             'manage project categories',
             'manage client projects',
             'manage notes',
+            'manage shipments',
+            'manage careers',
+            'manage posts',
         ],
         'editor' => [
             'edit_leadership',
@@ -44,6 +50,7 @@ return [
             'manage project categories',
             'manage client projects',
             'manage notes',
+            'manage posts',
         ],
     ],
 ];

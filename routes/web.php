@@ -356,11 +356,13 @@ Route::middleware(['auth', 'verified'])
         |--------------------------------------------------------------------------
         */
 
-        Route::resource('shipments', ShipmentController::class);
+        Route::middleware('can:manage shipments')->group(function () {
+            Route::resource('shipments', ShipmentController::class);
 
-        Route::resource('partners', PartnerController::class);
+            Route::resource('partners', PartnerController::class);
 
-        Route::resource('carriers', CarrierController::class);
+            Route::resource('carriers', CarrierController::class);
+        });
 
 
         /*
@@ -378,12 +380,12 @@ Route::middleware(['auth', 'verified'])
 Route::put(
     'leadership/{leadershipTeam}/order',
     [LeadershipTeamController::class, 'updateOrder']
-)->name('leadership.update-order');
+)->middleware('can:edit_leadership')->name('leadership.update-order');
 
 Route::put(
     'leadership-header',
     [LeadershipTeamController::class, 'updateHeader']
-)->name('leadership.update-header');
+)->middleware('can:edit_leadership')->name('leadership.update-header');
 
 
         /*
@@ -392,7 +394,8 @@ Route::put(
         |--------------------------------------------------------------------------
         */
 
-        Route::resource('careers', CareerController::class);
+        Route::resource('careers', CareerController::class)
+            ->middleware('can:manage careers');
 
 
         /*
@@ -402,6 +405,7 @@ Route::put(
         */
 
         Route::controller(CareerApplicationController::class)
+            ->middleware('can:manage careers')
             ->prefix('career-applications')
             ->name('career-applications.')
             ->group(function () {
@@ -424,17 +428,19 @@ Route::put(
         | Blogs or Posts
         |--------------------------------------------------------------------------
         */
-        Route::resource('posts', PostController::class);
+        Route::middleware('can:manage posts')->group(function () {
+            Route::resource('posts', PostController::class);
 
-        Route::resource('categories', CategoryController::class)
-            ->only([
-                'index',
-                'create',
-                'store',
-                'edit',
-                'update',
-                'destroy',
-            ]);
+            Route::resource('categories', CategoryController::class)
+                ->only([
+                    'index',
+                    'create',
+                    'store',
+                    'edit',
+                    'update',
+                    'destroy',
+                ]);
+        });
 
        /*
 |--------------------------------------------------------------------------
