@@ -38,7 +38,7 @@
     >
         <!-- Dynamic Submenus -->
         <li
-            v-for="menu in shipmentMenus"
+            v-for="menu in visibleMenus"
             :key="menu.key"
         >
             <button
@@ -110,6 +110,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { Link } from "@inertiajs/vue3";
 
 import {
@@ -119,14 +120,19 @@ import {
     MagnifyingGlassIcon,
 } from "@heroicons/vue/24/outline";
 
-defineProps<{
+const props = defineProps<{
     openMenu: string | null;
     openSubMenu: string | null;
+    canManage?: boolean;
+    canRegister?: boolean;
 }>();
 
 defineEmits(["toggle-menu", "toggle-sub-menu"]);
 
-const shipmentMenus = [
+type MenuLink = { label: string; route: string; frontDesk?: boolean };
+type Menu = { key: string; title: string; icon: unknown; adminOnly?: boolean; links: MenuLink[] };
+
+const shipmentMenus: Menu[] = [
     {
         key: "shipments",
         title: "Shipments",
@@ -137,13 +143,15 @@ const shipmentMenus = [
                 route: "admin.shipments.index",
             },
             {
-                label: "+ Add Shipment",
+                label: "+ Register Pre-Alert",
                 route: "admin.shipments.create",
+                frontDesk: true,
             },
         ],
     },
     {
         key: "partners",
+        adminOnly: true,
         title: "Partners",
         icon: UserGroupIcon,
         links: [
@@ -159,6 +167,7 @@ const shipmentMenus = [
     },
     {
         key: "carriers",
+        adminOnly: true,
         title: "Carriers",
         icon: TruckIcon,
         links: [
@@ -173,4 +182,15 @@ const shipmentMenus = [
         ],
     },
 ];
+
+// Front Desk and IT see only shipment files; partners and carriers are for
+// administrators, and only Front Desk registers pre-alerts.
+const visibleMenus = computed(() =>
+    shipmentMenus
+        .filter((menu) => !menu.adminOnly || props.canManage)
+        .map((menu) => ({
+            ...menu,
+            links: menu.links.filter((link) => !link.frontDesk || props.canRegister),
+        }))
+);
 </script>

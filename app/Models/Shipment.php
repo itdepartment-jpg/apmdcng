@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * A shipment file: one container from one pre-alert, holding the cargo of
+ * one or more consignees. Its `status` is the file stage; only
+ * App\Services\ShipmentWorkflow changes it.
+ */
 class Shipment extends Model
 {
     /**
@@ -18,23 +23,31 @@ class Shipment extends Model
     private const TRACKING_LENGTH = 10;
 
     protected $fillable = [
+        'file_number',
         'shipment_reference',
         'tracking_number',
+        'pre_alert_received_at',
+        'master_bl_number',
+        'voyage_number',
+        'port_of_loading',
+        'port_of_discharge',
         'container_number',
         'container_size',
         'vessel_name',
         'partner_id',
         'carrier_id',
-        'status',
         'eta',
     ];
 
     protected $casts = [
         'eta' => 'date:Y-m-d',
+        'pre_alert_received_at' => 'datetime',
+        'self_service_at' => 'datetime',
     ];
 
     protected $appends = [
         'status_label',
+        'holder_label',
     ];
 
     public function partner(): BelongsTo
@@ -47,6 +60,14 @@ class Shipment extends Model
         return $this->belongsTo(Carrier::class);
     }
 
+    public function consignments(): HasMany
+    {
+        return $this->hasMany(Consignment::class)->orderBy('house_bl_number');
+    }
+
+    /**
+     * Every event for the file, newest first: the staff audit trail.
+     */
     public function trackingEvents(): HasMany
     {
         return $this->hasMany(ShipmentTrackingEvent::class)
@@ -55,34 +76,53 @@ class Shipment extends Model
     }
 
     /**
-     * @return array<string, string> status key => label
+     * @return array<string, array<string, mixed>> stage key => definition
      */
-    public static function statuses(): array
+    public static function stages(): array
     {
-        return config('shipments.statuses', []);
+        return config('shipments.stages', []);
     }
 
-    public static function labelFor(?string $status): string
+    public static function stageLabel(?string $stage): string
     {
-        return static::statuses()[$status] ?? (string) $status;
+        if ($stage === config('shipments.cancelled.key')) {
+            return config('shipments.cancelled.label');
+        }
+
+        return static::stages()[$stage]['label'] ?? (string) $stage;
     }
 
     public function getStatusLabelAttribute(): string
     {
-        return static::labelFor($this->status);
+        return static::stageLabel($this->status);
+    }
+
+    public function getHolderLabelAttribute(): string
+    {
+        return config("shipments.departments.{$this->holder}") ?? (string) $this->holder;
     }
 
     public function isFinished(): bool
     {
-        return in_array($this->status, config('shipments.final_statuses', []), true);
+        return in_array($this->status, config('shipments.final_stages', []), true);
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === config('shipments.cancelled.key');
+    }
+
+    public function isSelfServiceOpen(): bool
+    {
+        return $this->self_service_at !== null;
     }
 
     /**
-     * Shipments still under way (not delivered or cancelled).
+     * Files still under way (not completed or cancelled).
      */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->whereNotIn('status', config('shipments.final_statuses', []));
+        return $query->whereNotIn('status', config('shipments.final_stages', []));
     }
 
     /**
@@ -101,18 +141,5 @@ class Shipment extends Model
         } while (static::where('tracking_number', $number)->exists());
 
         return $number;
-    }
-
-    /**
-     * Add an entry to the shipment's public tracking timeline.
-     */
-    public function recordEvent(?string $location = null, ?string $description = null): ShipmentTrackingEvent
-    {
-        return $this->trackingEvents()->create([
-            'status' => $this->status_label,
-            'location' => $location ?: null,
-            'description' => $description ?: null,
-            'event_date' => now(),
-        ]);
     }
 }

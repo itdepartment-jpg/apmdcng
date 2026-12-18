@@ -29,4 +29,12 @@ abstract class TestCase extends BaseTestCase
 
         return $app;
     }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Pages render without needing a fresh `npm run build`.
+        $this->withoutVite();
+    }
 }

@@ -163,7 +163,9 @@
             ========================================= -->
 
             <ShipmentSidebar
-                v-if="canManageShipments"
+                v-if="canViewShipmentFiles"
+                :can-manage="canManagePartnersAndCarriers"
+                :can-register="canRegisterPreAlerts"
                 :open-menu="openMenu"
                 :open-sub-menu="openSubMenu"
                 @toggle-menu="toggleMenu"
@@ -735,6 +737,9 @@ const canManageClientProjects = canAccess(
 );
 const canManageNotes = canAccess("manageNotes");
 const canManageShipments = canAccess("manageShipments");
+const canViewShipmentFiles = canAccess("viewShipmentFiles");
+const canManagePartnersAndCarriers = canAccess("managePartnersAndCarriers");
+const canRegisterPreAlerts = canAccess("frontDesk");
 const canManageCareers = canAccess("manageCareers");
 const canManagePosts = canAccess("managePosts");
 

@@ -7,6 +7,38 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * The status list as it was when this migration was written. Kept here
+     * rather than read from config, so later config changes cannot alter
+     * what this migration does.
+     */
+    private const STATUSES = [
+        'BOOKED' => 'Booked',
+        'AWAITING LOADING' => 'Awaiting Loading',
+        'LOADED' => 'Loaded on Vessel',
+        'ON TRANSIT' => 'On Transit',
+        'ARRIVED AT PORT' => 'Arrived at Port',
+        'DISCHARGED' => 'Discharged',
+        'UNSTUFFED' => 'Unstuffed',
+        'READY FOR COLLECTION' => 'Ready for Collection',
+        'DELIVERED' => 'Delivered',
+        'CANCELLED' => 'Cancelled',
+    ];
+
+    private const LEGACY_ALIASES = [
+        'IN TRANSIT' => 'ON TRANSIT',
+        'ON-TRANSIT' => 'ON TRANSIT',
+        'TRANSIT' => 'ON TRANSIT',
+        'SAILED' => 'ON TRANSIT',
+        'CARGO RECEIVED' => 'BOOKED',
+        'AWAITING SHIPMENT' => 'AWAITING LOADING',
+        'ARRIVED' => 'ARRIVED AT PORT',
+        'ARRIVED AT DESTINATION' => 'ARRIVED AT PORT',
+        'UNSTUFFING' => 'UNSTUFFED',
+        'COMPLETED' => 'DELIVERED',
+        'DELIVERED TO CUSTOMER' => 'DELIVERED',
+    ];
+
     public function up(): void
     {
         // Containers are reused across voyages: replace the unique index with
@@ -16,8 +48,8 @@ return new class extends Migration
             $table->index('container_number');
         });
 
-        $statuses = config('shipments.statuses', []);
-        $aliases = config('shipments.legacy_aliases', []);
+        $statuses = self::STATUSES;
+        $aliases = self::LEGACY_ALIASES;
 
         // Map free-text statuses onto the fixed list where they clearly match.
         // Anything unrecognised is left as it is and shown as an "old status"

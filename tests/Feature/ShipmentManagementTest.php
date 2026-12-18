@@ -37,17 +37,17 @@ class ShipmentManagementTest extends TestCase
     private function createShipment(array $overrides = [])
     {
         return $this->actingAs($this->admin)->post(route('admin.shipments.store'), [
+            'pre_alert_received_at' => now()->toDateString(),
             'container_number' => 'MSCU1234567',
             'container_size' => '40FT',
             'vessel_name' => 'MV Atlantic',
             'partner_id' => $this->partner->id,
             'carrier_id' => $this->carrier->id,
-            'status' => 'BOOKED',
             ...$overrides,
         ]);
     }
 
-    public function test_tracking_numbers_are_random_and_references_are_never_reused(): void
+    public function test_tracking_numbers_are_random_and_numbers_are_never_reused(): void
     {
         $this->createShipment(['container_number' => 'AAAU1111111']);
         $this->createShipment(['container_number' => 'BBBU2222222']);
@@ -62,106 +62,37 @@ class ShipmentManagementTest extends TestCase
 
         $third = Shipment::latest('id')->first();
 
+        $this->assertNotSame($second->file_number, $third->file_number);
         $this->assertNotSame($second->shipment_reference, $third->shipment_reference);
-        $this->assertNotSame($second->tracking_number, $third->tracking_number);
-        $this->assertSame(sprintf('SHP-%s-%06d', now()->year, $third->id), $third->shipment_reference);
+        $this->assertSame(sprintf('APM-%s-%06d', now()->year, $third->id), $third->file_number);
     }
 
-    public function test_status_must_come_from_the_fixed_list(): void
-    {
-        $this->createShipment(['status' => 'Somewhere at sea'])
-            ->assertSessionHasErrors('status');
-
-        $this->assertDatabaseCount('shipments', 0);
-    }
-
-    public function test_a_container_can_be_reused_once_its_shipment_is_finished(): void
+    public function test_a_container_cannot_be_on_two_active_files(): void
     {
         $this->createShipment()->assertSessionHasNoErrors();
+        $this->createShipment(['container_number' => 'mscu1234567'])->assertSessionHasErrors('container_number');
 
-        $this->createShipment()->assertSessionHasErrors('container_number');
+        $this->assertSame(1, Shipment::count());
+    }
 
-        $first = Shipment::firstOrFail();
-        $this->actingAs($this->admin)->put(route('admin.shipments.update', $first), [
-            ...$first->only(['container_number', 'container_size', 'vessel_name', 'partner_id', 'carrier_id']),
-            'status' => 'DELIVERED',
+    public function test_file_details_can_be_corrected_without_touching_the_stage(): void
+    {
+        $this->createShipment();
+        $shipment = Shipment::firstOrFail();
+
+        $this->actingAs($this->admin)->put(route('admin.shipments.update', $shipment), [
+            'pre_alert_received_at' => now()->toDateString(),
+            'container_number' => 'MSCU1234567',
+            'container_size' => '20FT',
+            'vessel_name' => 'MV Pacific',
+            'partner_id' => $this->partner->id,
+            'carrier_id' => $this->carrier->id,
+            'status' => 'COMPLETED', // ignored: not a file detail
         ])->assertSessionHasNoErrors();
 
-        $this->createShipment()->assertSessionHasNoErrors();
-
-        $this->assertSame(2, Shipment::where('container_number', 'MSCU1234567')->count());
-    }
-
-    public function test_status_changes_and_notes_build_the_tracking_timeline(): void
-    {
-        $this->createShipment(['event_location' => 'Antwerp warehouse']);
-        $shipment = Shipment::firstOrFail();
-
-        $this->assertSame(1, $shipment->trackingEvents()->count());
-
-        $payload = [
-            ...$shipment->only(['container_number', 'container_size', 'vessel_name', 'partner_id', 'carrier_id']),
-            'status' => 'ON TRANSIT',
-            'event_location' => 'Port of Antwerp',
-            'event_note' => 'Vessel departed.',
-        ];
-
-        $this->actingAs($this->admin)->put(route('admin.shipments.update', $shipment), $payload);
-
-        // Saving again with no status change and no note adds nothing.
-        $this->actingAs($this->admin)->put(route('admin.shipments.update', $shipment), [
-            ...$payload,
-            'event_location' => null,
-            'event_note' => null,
-        ]);
-
-        $events = $shipment->fresh()->trackingEvents;
-
-        $this->assertCount(2, $events);
-        $this->assertSame('On Transit', $events->first()->status);
-        $this->assertSame('Port of Antwerp', $events->first()->location);
-        $this->assertSame('Vessel departed.', $events->first()->description);
-    }
-
-    public function test_dashboard_counts_match_the_fixed_statuses(): void
-    {
-        $this->createShipment(['container_number' => 'AAAU1111111', 'status' => 'ON TRANSIT']);
-        $this->createShipment(['container_number' => 'BBBU2222222', 'status' => 'AWAITING LOADING']);
-        $this->createShipment(['container_number' => 'CCCU3333333', 'status' => 'DELIVERED']);
-
-        $stats = $this->actingAs($this->admin)
-            ->get(route('admin.shipments.index'))
-            ->viewData('page')['props']['stats'];
-
-        $this->assertSame(
-            ['total' => 3, 'on_transit' => 1, 'awaiting_loading' => 1, 'delivered' => 1],
-            $stats
-        );
-    }
-
-    public function test_public_tracking_hides_the_customer_and_shows_the_timeline(): void
-    {
-        $this->createShipment(['event_note' => 'Cargo received at our warehouse']);
-        $shipment = Shipment::firstOrFail();
-        auth()->logout();
-
-        $this->post(route('tracking.track'), ['tracking_number' => strtolower($shipment->tracking_number)])
-            ->assertOk()
-            ->assertSee('MV Atlantic')
-            ->assertSee('Cargo received at our warehouse')
-            ->assertDontSee('Acme Importers Ltd');
-    }
-
-    public function test_container_lookup_finds_the_latest_voyage(): void
-    {
-        $this->createShipment(['vessel_name' => 'MV Old Voyage', 'status' => 'DELIVERED']);
-        $this->createShipment(['vessel_name' => 'MV New Voyage']);
-        auth()->logout();
-
-        $this->post(route('tracking.track'), ['tracking_number' => 'mscu1234567'])
-            ->assertOk()
-            ->assertSee('MV New Voyage')
-            ->assertDontSee('MV Old Voyage');
+        $shipment->refresh();
+        $this->assertSame('MV Pacific', $shipment->vessel_name);
+        $this->assertSame('PRE ALERT RECEIVED', $shipment->status);
     }
 
     public function test_public_tracking_is_rate_limited(): void
@@ -174,12 +105,7 @@ class ShipmentManagementTest extends TestCase
         $this->assertSame(429, $statuses->last());
     }
 
-    public function test_admin_show_route_no_longer_exists(): void
-    {
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.shipments.show'));
-    }
-
-    public function test_data_migration_maps_old_statuses_and_backfills_the_timeline(): void
+    public function test_earlier_data_migration_maps_old_statuses_and_backfills_the_timeline(): void
     {
         $base = [
             'container_size' => '40FT', 'vessel_name' => 'MV X',

@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Shipment SMS notifications: see App\Notifications\Channels\SmsChannel.
+    'sms' => [
+        'driver' => env('SMS_DRIVER'),
+        'key' => env('SMS_API_KEY'),
+        'sender' => env('SMS_SENDER_ID', 'APMDC'),
+    ],
+
 ];

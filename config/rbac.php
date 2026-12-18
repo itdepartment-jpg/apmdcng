@@ -18,6 +18,8 @@ return [
         'manage shipments',
         'manage careers',
         'manage posts',
+        'shipments.front-desk',
+        'shipments.it',
     ],
 
     'roles' => [
@@ -41,6 +43,8 @@ return [
             'manage shipments',
             'manage careers',
             'manage posts',
+            'shipments.front-desk',
+            'shipments.it',
         ],
         'editor' => [
             'edit_leadership',
@@ -51,6 +55,12 @@ return [
             'manage client projects',
             'manage notes',
             'manage posts',
+        ],
+        'front-desk' => [
+            'shipments.front-desk',
+        ],
+        'it-desk' => [
+            'shipments.it',
         ],
     ],
 ];

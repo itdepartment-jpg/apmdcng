@@ -8,7 +8,7 @@
     <title>Track Shipment | APMDCNG</title>
 
     <meta name="description"
-        content="Track your shipment with APMDCNG. Enter your tracking or container number to view your shipment status, vessel information and estimated arrival.">
+        content="Track your shipment with APMDCNG. Enter your bill of lading number to view your cargo status, rotation number, vessel information and estimated arrival.">
 
     @vite('resources/css/app.css')
 
@@ -185,7 +185,7 @@
                                     text-gray-700
                                     mb-2">
 
-                                    Tracking Number or Container Number
+                                    Bill of Lading Number
 
                                 </label>
 
@@ -212,7 +212,7 @@
                                         id="tracking_number"
                                         name="tracking_number"
                                         value="{{ old('tracking_number') }}"
-                                        placeholder="Enter your tracking or container number"
+                                        placeholder="Enter your house bill of lading number"
                                         autocomplete="off"
                                         required
                                         class="w-full
@@ -312,7 +312,7 @@
 
                             <p class="text-xs text-gray-500">
 
-                                Track using your container or tracking number
+                                Track using your bill of lading number
 
                             </p>
 
@@ -411,8 +411,8 @@
                     </h3>
 
                     <p class="text-gray-600 text-sm leading-relaxed">
-                        Enter your APMDC tracking number or
-                        container number.
+                        Enter the house bill of lading number on your documents
+                        (older shipments: your APMDC tracking number).
                     </p>
 
                 </div>

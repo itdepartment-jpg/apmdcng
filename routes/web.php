@@ -13,6 +13,7 @@ use App\Http\Controllers\RolePermissionController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\Admin\ShipmentController;
+use App\Http\Controllers\Admin\ConsignmentController;
 use App\Http\Controllers\Admin\PartnerController;
 use App\Http\Controllers\Admin\CarrierController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -357,13 +358,42 @@ Route::middleware(['auth', 'verified'])
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('can:manage shipments')->group(function () {
-            Route::resource('shipments', ShipmentController::class)
-                ->except('show');
-
+        Route::middleware('can:manage partners and carriers')->group(function () {
             Route::resource('partners', PartnerController::class);
 
             Route::resource('carriers', CarrierController::class);
+        });
+
+        // Shipment files. Viewing is open to admin, Front Desk and IT; each
+        // action has its own permission, and ShipmentWorkflow re-checks the
+        // department, stage order and file holder.
+        Route::prefix('shipments')->name('shipments.')->group(function () {
+            Route::middleware('can:view shipment files')->group(function () {
+                Route::get('/', [ShipmentController::class, 'index'])->name('index');
+                Route::get('/{shipment}', [ShipmentController::class, 'show'])->whereNumber('shipment')->name('show');
+                Route::post('/{shipment}/advance', [ShipmentController::class, 'advance'])->name('advance');
+                Route::post('/{shipment}/updates', [ShipmentController::class, 'addUpdate'])->name('updates.store');
+            });
+
+            Route::middleware('can:shipments.front-desk')->group(function () {
+                Route::get('/create', [ShipmentController::class, 'create'])->name('create');
+                Route::post('/', [ShipmentController::class, 'store'])->name('store');
+
+                Route::post('/{shipment}/consignments', [ConsignmentController::class, 'store'])->name('consignments.store');
+                Route::put('/{shipment}/consignments/{consignment}', [ConsignmentController::class, 'update'])->name('consignments.update');
+                Route::delete('/{shipment}/consignments/{consignment}', [ConsignmentController::class, 'destroy'])->name('consignments.destroy');
+                Route::patch('/{shipment}/consignments/{consignment}/status', [ConsignmentController::class, 'setStatus'])->name('consignments.status');
+            });
+
+            Route::middleware('can:edit shipment files')->group(function () {
+                Route::get('/{shipment}/edit', [ShipmentController::class, 'edit'])->name('edit');
+                Route::put('/{shipment}', [ShipmentController::class, 'update'])->name('update');
+                Route::post('/{shipment}/cancel', [ShipmentController::class, 'cancel'])->name('cancel');
+            });
+
+            Route::delete('/{shipment}', [ShipmentController::class, 'destroy'])
+                ->middleware('can:manage shipments')
+                ->name('destroy');
         });
 
 
