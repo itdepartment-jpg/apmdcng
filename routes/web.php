@@ -126,6 +126,7 @@ Route::get('/track-shipment', [TrackingController::class, 'index'])
     ->name('tracking.index');
 
 Route::post('/track-shipment', [TrackingController::class, 'track'])
+    ->middleware('throttle:tracking')
     ->name('tracking.track');
 
 Route::get('career', function () {
@@ -357,7 +358,8 @@ Route::middleware(['auth', 'verified'])
         */
 
         Route::middleware('can:manage shipments')->group(function () {
-            Route::resource('shipments', ShipmentController::class);
+            Route::resource('shipments', ShipmentController::class)
+                ->except('show');
 
             Route::resource('partners', PartnerController::class);
 

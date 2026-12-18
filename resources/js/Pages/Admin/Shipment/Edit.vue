@@ -17,7 +17,21 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+
+    statuses: {
+        type: Array,
+        default: () => [],
+    },
 });
+
+const formatDate = (value) =>
+    new Date(value).toLocaleString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
 
 const form = useForm({
     container_number: props.shipment.container_number ?? "",
@@ -27,6 +41,8 @@ const form = useForm({
     carrier_id: props.shipment.carrier_id ?? "",
     status: props.shipment.status ?? "",
     eta: props.shipment.eta ?? "",
+    event_location: "",
+    event_note: "",
 });
 
 const submit = () => {
@@ -190,12 +206,22 @@ const submit = () => {
                                 Status
                             </label>
 
-                            <input
+                            <select
                                 v-model="form.status"
-                                type="text"
-                                placeholder="e.g. Cargo Received, In Transit"
                                 class="w-full border rounded-lg px-4 py-2"
-                            />
+                            >
+                                <option
+                                    v-for="status in statuses"
+                                    :key="status.value"
+                                    :value="status.value"
+                                >
+                                    {{ status.label }}
+                                </option>
+                            </select>
+
+                            <p class="text-gray-500 text-xs mt-1">
+                                Changing the status adds an entry to the customer's tracking timeline.
+                            </p>
 
                             <p
                                 v-if="form.errors.status"
@@ -225,6 +251,47 @@ const submit = () => {
                             </p>
                         </div>
 
+                        <!-- Tracking update (shown to the customer) -->
+                        <div>
+                            <label class="block mb-2 font-medium">
+                                Location <span class="text-gray-400 font-normal">(optional)</span>
+                            </label>
+
+                            <input
+                                v-model="form.event_location"
+                                type="text"
+                                class="w-full border rounded-lg px-4 py-2"
+                                placeholder="e.g. Apapa Port, Lagos"
+                            />
+
+                            <p
+                                v-if="form.errors.event_location"
+                                class="text-red-500 text-sm mt-1"
+                            >
+                                {{ form.errors.event_location }}
+                            </p>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block mb-2 font-medium">
+                                Note for customer <span class="text-gray-400 font-normal">(optional, shown on the tracking page)</span>
+                            </label>
+
+                            <textarea
+                                v-model="form.event_note"
+                                rows="2"
+                                class="w-full border rounded-lg px-4 py-2"
+                                placeholder="e.g. Vessel delayed by weather, new ETA to follow"
+                            ></textarea>
+
+                            <p
+                                v-if="form.errors.event_note"
+                                class="text-red-500 text-sm mt-1"
+                            >
+                                {{ form.errors.event_note }}
+                            </p>
+                        </div>
+
                     </div>
 
                     <!-- Action Buttons -->
@@ -249,6 +316,58 @@ const submit = () => {
                     </div>
 
                 </form>
+
+            </div>
+
+            <!-- Tracking timeline -->
+            <div class="bg-white rounded-xl shadow p-6 mt-6">
+
+                <h2 class="text-lg font-bold mb-1">
+                    Tracking Timeline
+                </h2>
+
+                <p class="text-sm text-gray-500 mb-4">
+                    What the customer sees for {{ shipment.tracking_number }}.
+                </p>
+
+                <ol
+                    v-if="shipment.tracking_events?.length"
+                    class="space-y-4"
+                >
+                    <li
+                        v-for="event in shipment.tracking_events"
+                        :key="event.id"
+                        class="border-l-4 border-[#303791] pl-4"
+                    >
+                        <p class="font-semibold">
+                            {{ event.status }}
+                            <span
+                                v-if="event.location"
+                                class="font-normal text-gray-500"
+                            >
+                                · {{ event.location }}
+                            </span>
+                        </p>
+
+                        <p
+                            v-if="event.description"
+                            class="text-sm text-gray-700"
+                        >
+                            {{ event.description }}
+                        </p>
+
+                        <p class="text-xs text-gray-400">
+                            {{ formatDate(event.event_date) }}
+                        </p>
+                    </li>
+                </ol>
+
+                <p
+                    v-else
+                    class="text-sm text-gray-400"
+                >
+                    No tracking updates yet.
+                </p>
 
             </div>
 

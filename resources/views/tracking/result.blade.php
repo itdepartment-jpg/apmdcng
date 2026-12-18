@@ -141,7 +141,7 @@
                                     text-[#303791]
                                     uppercase">
 
-                                    {{ $shipment->status }}
+                                    {{ $shipment->status_label }}
 
                                 </h2>
 
@@ -394,28 +394,7 @@
                             </div>
 
 
-                            <!-- Partner -->
 
-                            <div>
-
-                                <p class="text-xs
-                                    uppercase
-                                    tracking-wider
-                                    text-gray-400
-                                    font-semibold
-                                    mb-1">
-
-                                    Partner
-
-                                </p>
-
-                                <p class="font-semibold text-gray-800">
-
-                                    {{ $shipment->partner?->name ?? 'N/A' }}
-
-                                </p>
-
-                            </div>
 
 
                             <!-- ETA -->

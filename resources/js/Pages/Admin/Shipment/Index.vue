@@ -520,10 +520,10 @@ const goToPage = (url) => {
 
                             <option
                                 v-for="status in props.statuses"
-                                :key="status"
-                                :value="status"
+                                :key="status.value"
+                                :value="status.value"
                             >
-                                {{ status }}
+                                {{ status.label }}
                             </option>
 
                         </select>
@@ -780,7 +780,7 @@ const goToPage = (url) => {
                                         class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold"
                                         :class="statusClass(shipment.status)"
                                     >
-                                        {{ shipment.status }}
+                                        {{ shipment.status_label }}
                                     </span>
 
                                 </td>

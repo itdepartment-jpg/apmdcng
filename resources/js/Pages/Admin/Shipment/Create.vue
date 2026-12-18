@@ -2,7 +2,12 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, useForm } from "@inertiajs/vue3";
 
-defineProps({
+const props = defineProps({
+    statuses: {
+        type: Array,
+        default: () => [],
+    },
+
     partners: {
         type: Array,
         default: () => [],
@@ -20,8 +25,10 @@ const form = useForm({
     vessel_name: "",
     partner_id: "",
     carrier_id: "",
-    status: "",
+    status: "BOOKED",
     eta: "",
+    event_location: "",
+    event_note: "",
 });
 
 const submit = () => {
@@ -175,16 +182,59 @@ const submit = () => {
                     Status
                 </label>
 
-                <input
+                <select
                     v-model="form.status"
+                    class="w-full rounded-lg border-gray-300 px-4 py-2 focus:border-[#EA222F] focus:ring-[#EA222F]"
+                >
+                    <option
+                        v-for="status in props.statuses"
+                        :key="status.value"
+                        :value="status.value"
+                    >
+                        {{ status.label }}
+                    </option>
+                </select>
+
+                <InputError
+                    class="mt-2"
+                    :message="form.errors.status"
+                />
+            </div>
+
+            <!-- Tracking update (shown to the customer) -->
+            <div>
+                <label class="block mb-2 font-medium text-gray-700">
+                    Location <span class="text-gray-400 font-normal">(optional)</span>
+                </label>
+
+                <input
+                    v-model="form.event_location"
                     type="text"
-                    placeholder="e.g. Cargo Received, In Transit, Arrived at Port"
+                    placeholder="e.g. Port of Antwerp"
                     class="w-full rounded-lg border-gray-300 px-4 py-2 focus:border-[#EA222F] focus:ring-[#EA222F]"
                 />
 
                 <InputError
                     class="mt-2"
-                    :message="form.errors.status"
+                    :message="form.errors.event_location"
+                />
+            </div>
+
+            <div class="md:col-span-2">
+                <label class="block mb-2 font-medium text-gray-700">
+                    Note for customer <span class="text-gray-400 font-normal">(optional, shown on the tracking page)</span>
+                </label>
+
+                <textarea
+                    v-model="form.event_note"
+                    rows="2"
+                    placeholder="e.g. Cargo received at our warehouse"
+                    class="w-full rounded-lg border-gray-300 px-4 py-2 focus:border-[#EA222F] focus:ring-[#EA222F]"
+                ></textarea>
+
+                <InputError
+                    class="mt-2"
+                    :message="form.errors.event_note"
                 />
             </div>
 

@@ -28,15 +28,20 @@ class TrackingController extends Controller
             ],
         ]);
 
-        $trackingNumber = trim($validated['tracking_number']);
+        $trackingNumber = strtoupper(trim($validated['tracking_number']));
 
+        // Containers are reused across voyages, so a container number finds
+        // its most recent shipment. The partner (customer) is deliberately not
+        // loaded: this page is public.
         $shipment = Shipment::with([
-            'partner',
             'carrier',
             'trackingEvents',
         ])
-        ->where('tracking_number', $trackingNumber)
-        ->orWhere('container_number', $trackingNumber)
+        ->where(function ($query) use ($trackingNumber) {
+            $query->where('tracking_number', $trackingNumber)
+                ->orWhere('container_number', $trackingNumber);
+        })
+        ->latest('id')
         ->first();
 
         if (!$shipment) {
