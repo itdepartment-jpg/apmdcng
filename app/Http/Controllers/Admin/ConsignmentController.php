@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Consignment;
 use App\Models\Shipment;
 use App\Services\ShipmentWorkflow;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,38 @@ class ConsignmentController extends Controller
         $shipment->consignments()->create($request->validate($this->rules()));
 
         return back()->with('success', 'Consignee added.');
+    }
+
+    /**
+     * Consignees from earlier files whose name matches, so Front Desk can
+     * pick a returning customer instead of retyping their details. One row
+     * per name, carrying the most recently entered phone and email.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $term = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+
+        $like = '%'.addcslashes($term, '\\%_').'%';
+
+        $matches = Consignment::query()
+            ->where('consignee_name', 'like', $like)
+            ->latest('id')
+            ->limit(200)
+            ->get(['consignee_name', 'consignee_phone', 'consignee_email'])
+            ->unique(fn (Consignment $c) => mb_strtolower(preg_replace('/\s+/', ' ', trim($c->consignee_name))))
+            ->take(8)
+            ->map(fn (Consignment $c) => [
+                'name' => $c->consignee_name,
+                'phone' => $c->consignee_phone,
+                'email' => $c->consignee_email,
+            ])
+            ->values();
+
+        return response()->json($matches);
     }
 
     public function update(Request $request, Shipment $shipment, Consignment $consignment): RedirectResponse

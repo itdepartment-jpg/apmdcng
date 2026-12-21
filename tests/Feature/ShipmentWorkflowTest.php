@@ -396,6 +396,40 @@ class ShipmentWorkflowTest extends TestCase
         $this->assertFalse($asIt['can']['addConsignees']);
     }
 
+    public function test_front_desk_can_find_returning_consignees_by_name(): void
+    {
+        $first = $this->registerPreAlert();
+        $this->addConsignee($first, ['consignee_phone' => '08000000000', 'consignee_email' => 'old@example.com']);
+        $this->addConsignee($first, [
+            'house_bl_number' => 'HBL-002', 'consignee_name' => 'Ngozi Bello',
+            'consignee_phone' => '08099999999', 'consignee_email' => 'ngozi@example.com',
+        ]);
+
+        $second = $this->registerPreAlert(['container_number' => 'TGHU7654321']);
+        $this->addConsignee($second, ['house_bl_number' => 'HBL-003', 'consignee_name' => 'chidi  okafor ']);
+
+        $search = fn (string $q) => $this->actingAs($this->frontDesk)
+            ->getJson(route('admin.shipments.consignees.search', ['q' => $q]));
+
+        // One row per person, with their latest contact details.
+        $search('okaf')->assertOk()->assertExactJson([
+            ['name' => 'chidi  okafor', 'phone' => '08031234567', 'email' => 'chidi@example.com'],
+        ]);
+
+        $search('bel')->assertExactJson([
+            ['name' => 'Ngozi Bello', 'phone' => '08099999999', 'email' => 'ngozi@example.com'],
+        ]);
+
+        $search('c')->assertExactJson([]);
+        $search('%%')->assertExactJson([]);
+        $search('zz%')->assertExactJson([]);
+
+        // Customer contact details are for Front Desk only.
+        $this->actingAs($this->it)
+            ->getJson(route('admin.shipments.consignees.search', ['q' => 'chidi']))
+            ->assertForbidden();
+    }
+
     public function test_front_desk_and_it_can_manage_partners_and_carriers(): void
     {
         foreach ([$this->frontDesk, $this->it] as $user) {

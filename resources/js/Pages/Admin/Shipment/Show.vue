@@ -89,6 +89,7 @@ const openAdd = () => {
     consigneeForm.defaults(emptyConsignee());
     consigneeForm.reset();
     consigneeForm.clearErrors();
+    closeSuggestions();
     editingId.value = "new";
 };
 
@@ -100,6 +101,70 @@ const openEdit = (consignment) => {
     consigneeForm.reset();
     consigneeForm.clearErrors();
     editingId.value = consignment.id;
+};
+
+/* Returning consignees: suggest names from earlier files while adding. */
+
+const suggestions = ref([]);
+const highlighted = ref(-1);
+let searchTimer = null;
+let searchSeq = 0;
+
+const closeSuggestions = () => {
+    clearTimeout(searchTimer);
+    searchSeq++;
+    suggestions.value = [];
+    highlighted.value = -1;
+};
+
+const onNameInput = () => {
+    if (editingId.value !== "new") return;
+
+    const term = consigneeForm.consignee_name.trim();
+    clearTimeout(searchTimer);
+
+    if (term.length < 2) {
+        closeSuggestions();
+        return;
+    }
+
+    searchTimer = setTimeout(async () => {
+        const seq = ++searchSeq;
+        try {
+            const response = await fetch(route("admin.shipments.consignees.search", { q: term }), {
+                headers: { Accept: "application/json" },
+            });
+            if (!response.ok || seq !== searchSeq) return;
+            suggestions.value = await response.json();
+            highlighted.value = -1;
+        } catch {
+            // Suggestions are a convenience: typing still works without them.
+        }
+    }, 250);
+};
+
+const pickSuggestion = (suggestion) => {
+    consigneeForm.consignee_name = suggestion.name;
+    consigneeForm.consignee_phone = suggestion.phone ?? "";
+    consigneeForm.consignee_email = suggestion.email ?? "";
+    closeSuggestions();
+};
+
+const onNameKeydown = (event) => {
+    if (!suggestions.value.length) return;
+
+    if (event.key === "ArrowDown") {
+        event.preventDefault();
+        highlighted.value = (highlighted.value + 1) % suggestions.value.length;
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        highlighted.value = (highlighted.value - 1 + suggestions.value.length) % suggestions.value.length;
+    } else if (event.key === "Enter" && highlighted.value >= 0) {
+        event.preventDefault();
+        pickSuggestion(suggestions.value[highlighted.value]);
+    } else if (event.key === "Escape") {
+        closeSuggestions();
+    }
 };
 
 const saveConsignee = () => {
@@ -370,9 +435,42 @@ const cancelFile = () => {
                                     <input v-model="consigneeForm.house_bl_number" type="text" :class="[input, 'uppercase']" />
                                     <InputError class="mt-1" :message="consigneeForm.errors.house_bl_number" />
                                 </div>
-                                <div>
+                                <div class="relative">
                                     <label class="mb-1 block text-xs font-medium text-gray-600">Consignee name</label>
-                                    <input v-model="consigneeForm.consignee_name" type="text" :class="input" />
+                                    <input
+                                        v-model="consigneeForm.consignee_name"
+                                        type="text"
+                                        autocomplete="off"
+                                        role="combobox"
+                                        aria-autocomplete="list"
+                                        :aria-expanded="suggestions.length > 0"
+                                        :placeholder="editingId === 'new' ? 'Type to find a returning consignee' : ''"
+                                        :class="input"
+                                        @input="onNameInput"
+                                        @keydown="onNameKeydown"
+                                        @blur="closeSuggestions"
+                                    />
+                                    <ul
+                                        v-if="suggestions.length"
+                                        role="listbox"
+                                        class="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-gray-200 bg-white py-1 text-sm shadow-lg"
+                                    >
+                                        <li
+                                            v-for="(suggestion, index) in suggestions"
+                                            :key="suggestion.name"
+                                            role="option"
+                                            :aria-selected="index === highlighted"
+                                            class="cursor-pointer px-3 py-2"
+                                            :class="index === highlighted ? 'bg-red-50' : 'hover:bg-gray-50'"
+                                            @mousedown.prevent="pickSuggestion(suggestion)"
+                                            @mouseenter="highlighted = index"
+                                        >
+                                            <p class="font-medium text-gray-800">{{ suggestion.name }}</p>
+                                            <p class="text-xs text-gray-500">
+                                                {{ [suggestion.phone, suggestion.email].filter(Boolean).join(" · ") || "No contact details" }}
+                                            </p>
+                                        </li>
+                                    </ul>
                                     <InputError class="mt-1" :message="consigneeForm.errors.consignee_name" />
                                 </div>
                                 <div>

@@ -379,6 +379,8 @@ Route::middleware(['auth', 'verified'])
                 Route::get('/create', [ShipmentController::class, 'create'])->name('create');
                 Route::post('/', [ShipmentController::class, 'store'])->name('store');
 
+                Route::get('/consignees/search', [ConsignmentController::class, 'search'])->name('consignees.search');
+
                 Route::post('/{shipment}/consignments', [ConsignmentController::class, 'store'])->name('consignments.store');
                 Route::put('/{shipment}/consignments/{consignment}', [ConsignmentController::class, 'update'])->name('consignments.update');
                 Route::delete('/{shipment}/consignments/{consignment}', [ConsignmentController::class, 'destroy'])->name('consignments.destroy');
