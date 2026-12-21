@@ -67,9 +67,9 @@ return [
             'holder' => 'front_desk',
         ],
         'SELF SERVICE OPEN' => [
-            'label' => 'Documentation complete',
+            'label' => 'In transit',
             'department' => 'front_desk',
-            'public' => 'Documentation complete',
+            'public' => 'In transit',
             'notify' => true,
         ],
         'ARRIVED AT PORT' => [

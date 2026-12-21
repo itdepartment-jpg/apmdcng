@@ -129,7 +129,7 @@ class ShipmentWorkflowTest extends TestCase
             ->assertSee('Chidi Okafor')
             ->assertSee('R2026/00123')
             ->assertSee('Household goods')
-            ->assertSee('Documentation complete');
+            ->assertSee('In transit');
     }
 
     public function test_the_file_moves_between_desks_and_each_desk_sees_its_own_queue(): void
