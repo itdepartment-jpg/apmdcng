@@ -185,7 +185,7 @@
                                 type="text"
                                 name="tracking_number"
                                 value="{{ old('tracking_number') }}"
-                                placeholder="Enter tracking or container number"
+                                placeholder="Enter House BL or container number"
                                 autocomplete="off"
                                 required
 
