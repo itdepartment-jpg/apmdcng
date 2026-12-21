@@ -70,13 +70,11 @@ return [
             'label' => 'In transit',
             'department' => 'front_desk',
             'public' => 'In transit',
-            'notify' => true,
         ],
         'ARRIVED AT PORT' => [
             'label' => 'Arrived at port',
             'department' => 'front_desk',
             'public' => 'Arrived at port',
-            'notify' => true,
         ],
         'DISCHARGED' => [
             'label' => 'Discharged',
@@ -87,6 +85,7 @@ return [
             'label' => 'Unstuffed',
             'department' => 'front_desk',
             'public' => 'Container unstuffed at our warehouse',
+            'notify' => true,
         ],
         'COMPLETED' => [
             'label' => 'Completed',
@@ -131,12 +130,10 @@ return [
         'READY FOR COLLECTION' => [
             'label' => 'Ready for collection',
             'public' => 'Your cargo is ready for collection',
-            'notify' => true,
         ],
         'DELIVERED' => [
             'label' => 'Delivered',
             'public' => 'Your cargo has been delivered',
-            'notify' => true,
         ],
     ],
 

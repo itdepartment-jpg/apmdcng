@@ -283,31 +283,31 @@ class ShipmentWorkflowTest extends TestCase
             ->assertSessionHasErrors('tracking_number');
     }
 
-    public function test_consignees_are_emailed_at_key_stages_and_only_about_their_own_cargo(): void
+    public function test_consignees_are_emailed_only_when_the_container_is_unstuffed(): void
     {
-        [$shipment, $mine, $theirs] = $this->openFile();
+        [$shipment, $mine] = $this->openFile();
 
-        // Opening self-service emails everyone in the file.
+        $this->advance($this->frontDesk, $shipment); // ARRIVED AT PORT
+        $this->advance($this->frontDesk, $shipment); // DISCHARGED
+        Notification::assertNothingSent();
+
+        $this->advance($this->frontDesk, $shipment); // UNSTUFFED: emails everyone
         Notification::assertSentOnDemandTimes(ConsignmentUpdate::class, 2);
-
-        $this->advance($this->frontDesk, $shipment); // ARRIVED AT PORT: emails everyone
-        $this->advance($this->frontDesk, $shipment); // DISCHARGED: no email
-        $this->advance($this->frontDesk, $shipment); // UNSTUFFED: no email
-        Notification::assertSentOnDemandTimes(ConsignmentUpdate::class, 4);
-
-        $this->actingAs($this->frontDesk)->patch(
-            route('admin.shipments.consignments.status', [$shipment, $mine]),
-            ['status' => 'READY FOR COLLECTION']
-        )->assertSessionHasNoErrors();
-
         Notification::assertSentOnDemand(
             ConsignmentUpdate::class,
             fn (ConsignmentUpdate $n, array $channels, AnonymousNotifiable $notifiable) => $notifiable->routes['mail'] === 'chidi@example.com'
-                && $n->headline === 'Your cargo is ready for collection'
+                && $n->headline === 'Container unstuffed at our warehouse'
         );
-        Notification::assertSentOnDemandTimes(ConsignmentUpdate::class, 5);
+        $this->assertNotNull($shipment->trackingEvents()->where('stage', 'UNSTUFFED')->value('notified_at'));
 
-        $this->assertNotNull($shipment->trackingEvents()->where('stage', 'SELF SERVICE OPEN')->value('notified_at'));
+        foreach (['READY FOR COLLECTION', 'DELIVERED'] as $status) {
+            $this->actingAs($this->frontDesk)->patch(
+                route('admin.shipments.consignments.status', [$shipment, $mine]),
+                ['status' => $status]
+            )->assertSessionHasNoErrors();
+        }
+
+        Notification::assertSentOnDemandTimes(ConsignmentUpdate::class, 2);
     }
 
     public function test_the_file_completes_when_every_consignee_has_their_cargo(): void
